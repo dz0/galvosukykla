@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ledo Snaigių Dirbtuvė</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Google Fonts: Baloo 2 vaikams ir Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ice-dark: #06182c;
+            --ice-mid: #0e3a63;
+            --ice-light: #1e6091;
+            --frost-border: rgba(186, 230, 253, 0.35);
+            --frost-bg: rgba(10, 32, 58, 0.72);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 25%, #1d5b8c 0%, #0b2948 55%, #041120 100%);
+            color: #f0f9ff;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        h1, .brand-font {
+            font-family: 'Baloo 2', cursive;
+        }
+
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 8px 10px 10px;
+            gap: 8px;
+        }
+
+        /* Viršutinė juosta */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 8px;
+            background: var(--frost-bg);
+            border: 1px solid var(--frost-border);
+            border-radius: 16px;
+            backdrop-filter: blur(8px);
+            flex-shrink: 0;
+        }
+
+        .app-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin: 0;
+            background: linear-gradient(90deg, #ffffff, #bae6fd, #7dd3fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        /* Drobės konteineris */
+        .canvas-stage {
+            position: relative;
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 22px;
+            background: radial-gradient(circle at center, rgba(56, 189, 248, 0.14) 0%, rgba(7, 25, 46, 0.65) 75%);
+            border: 1.5px solid var(--frost-border);
+            box-shadow: inset 0 0 30px rgba(125, 211, 252, 0.15), 0 10px 25px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+        }
+
+        #snowflakeCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        .hint-pill {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(6, 24, 44, 0.78);
+            border: 1px solid rgba(186, 230, 253, 0.3);
+            color: #e0f2fe;
+            font-size: 0.78rem;
+            padding: 4px 12px;
+            border-radius: 999px;
+            pointer-events: none;
+            white-space: nowrap;
+            transition: opacity 0.25s ease;
+        }
+
+        /* Valdymo skydelis apačioje */
+        .controls-panel {
+            background: var(--frost-bg);
+            border: 1px solid var(--frost-border);
+            border-radius: 20px;
+            padding: 8px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        /* Ledo mygtukai */
+        .btn-ice {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(186, 230, 253, 0.28);
+            color: #e0f2fe;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+
+        .btn-ice:hover, .btn-ice:focus {
+            background: rgba(125, 211, 252, 0.2);
+            color: #ffffff;
+            border-color: rgba(186, 230, 253, 0.55);
+        }
+
+        .btn-ice.active {
+            background: linear-gradient(135deg, #38bdf8, #0284c7);
+            color: #ffffff;
+            border-color: #bae6fd;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+        }
+
+        .tool-icon-btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.98rem;
+        }
+
+        .slice-btn {
+            padding: 4px 8px;
+            font-size: 0.78rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 34px;
+            height: 34px;
+        }
+
+        /* Storio taškai */
+        .size-btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .size-dot {
+            background: #e0f2fe;
+            border-radius: 50%;
+            display: block;
+            box-shadow: 0 0 6px #7dd3fc;
+        }
+
+        /* Pagrindinis stebuklingas mygtukas */
+        .btn-magic {
+            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 50%, #4f46e5 100%);
+            border: 1px solid #bae6fd;
+            color: #ffffff;
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 14px;
+            padding: 7px 14px;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.45);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            flex: 1;
+        }
+
+        .btn-magic:active {
+            transform: scale(0.98);
+        }
+
+        .btn-magic.assembled {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+        }
+
+        /* Paryškintas snigimo mygtukas */
+        .btn-snow-cta {
+            background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+            border: 1px solid #bae6fd;
+            color: #ffffff;
+            font-family: 'Baloo 2', cursive;
+            font-size: 0.98rem;
+            font-weight: 700;
+            border-radius: 14px;
+            padding: 7px 12px;
+            box-shadow: 0 4px 14px rgba(6, 182, 212, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-snow-cta:hover, .btn-snow-cta:focus {
+            color: #ffffff;
+            box-shadow: 0 4px 18px rgba(56, 189, 248, 0.6);
+        }
+
+        .btn-snow-cta:active {
+            transform: scale(0.98);
+        }
+
+        /* Veidrodinės simetrijos jungiklis */
+        .mirror-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            height: 34px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(186, 230, 253, 0.25);
+            font-size: 0.78rem;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .mirror-pill input {
+            accent-color: #38bdf8;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        /* Pilno ekrano snigimo režimas */
+        #snowOverlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1050;
+            background: radial-gradient(circle at 50% 20%, #164e78 0%, #071e36 60%, #020b16 100%);
+            display: none;
+        }
+
+        #snowOverlay.active {
+            display: block;
+        }
+
+        #snowCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .snow-top-btn {
+            position: fixed;
+            top: 14px;
+            z-index: 1060;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(10, 32, 58, 0.72);
+            border: 1px solid rgba(186, 230, 253, 0.4);
+            color: #f0f9ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            backdrop-filter: blur(6px);
+        }
+
+        #btnSnowMute {
+            left: 14px;
+        }
+
+        #btnExitSnow {
+            right: 14px;
+        }
+
+        .snow-bottom-bar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1060;
+            display: flex;
+            gap: 8px;
+            background: rgba(6, 24, 44, 0.65);
+            padding: 5px;
+            border-radius: 999px;
+            border: 1px solid rgba(186, 230, 253, 0.3);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        }
+
+        .snow-mode-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #bae6fd;
+            border-radius: 999px;
+            padding: 7px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .snow-mode-btn.active {
+            background: linear-gradient(135deg, #38bdf8, #0284c7);
+            border-color: #bae6fd;
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Pranešimų juostelė (Toast) */
+        .ice-toast {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-80px);
+            background: rgba(8, 30, 54, 0.95);
+            border: 1px solid #7dd3fc;
+            color: #f0f9ff;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            z-index: 2000;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            max-width: 92vw;
+            text-align: center;
+        }
+
+        .ice-toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Modaliniai langai */
+        .ice-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 11, 22, 0.82);
+            backdrop-filter: blur(6px);
+            z-index: 1500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .ice-modal-backdrop.show {
+            display: flex;
+        }
+
+        .ice-modal-card {
+            background: linear-gradient(165deg, #0e3459, #06182c);
+            border: 1px solid rgba(186, 230, 253, 0.4);
+            border-radius: 22px;
+            padding: 18px;
+            width: 100%;
+            max-width: 390px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55);
+        }
+
+        .preview-img-wrap {
+            background: #041120;
+            border-radius: 16px;
+            padding: 8px;
+            border: 1px solid rgba(186, 230, 253, 0.25);
+            margin: 10px 0;
+        }
+
+        .preview-img-wrap img {
+            max-width: 100%;
+            max-height: 210px;
+            border-radius: 12px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .ice-input {
+            background: rgba(4, 17, 32, 0.85);
+            border: 1px solid rgba(186, 230, 253, 0.35);
+            color: #f0f9ff;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            width: 100%;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .ice-input:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pranešimų juostelė -->
+    <div id="iceToast" class="ice-toast"></div>
+
+    <!-- Pagrindinė darbalaukio ir mobilioji sąsaja -->
+    <div class="app-shell" id="mainApp">
+        <!-- Viršutinė juosta -->
+        <header class="top-bar">
+            <h1 class="app-title"><i class="bi bi-snow2 me-1"></i>Ledo Snaigė</h1>
+            <div class="d-flex align-items-center gap-1">
+                <button class="btn btn-ice tool-icon-btn" id="btnUndo" title="Atšaukti paskutinį brūkšnį" aria-label="Atgal">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+                <button class="btn btn-ice tool-icon-btn" id="btnClear" title="Išvalyti drobę" aria-label="Išvalyti">
+                    <i class="bi bi-trash3"></i>
+                </button>
+                <button class="btn btn-ice tool-icon-btn" id="btnShareLink" title="Dalintis snaigės nuoroda" aria-label="Dalintis">
+                    <i class="bi bi-share"></i>
+                </button>
+                <button class="btn btn-ice tool-icon-btn" id="btnSave" title="Išsaugoti paveikslėlį" aria-label="Išsaugoti">
+                    <i class="bi bi-download"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Piešimo drobė -->
+        <main class="canvas-stage" id="canvasStage">
+            <canvas id="snowflakeCanvas"></canvas>
+            <div class="hint-pill" id="hintPill">Piešk pažymėtoje šakelės srityje ✨</div>
+        </main>
+
+        <!-- Apatinis valdymo skydelis -->
+        <section class="controls-panel">
+            <!-- 1 eilutė: Snaigės dalių skaičius -->
+            <div class="control-row">
+                <div class="d-flex gap-1" id="sliceSelector">
+                    <button type="button" class="btn btn-ice slice-btn active" data-slices="4" title="Ketvirtadalis (1/4)">1/4</button>
+                    <button type="button" class="btn btn-ice slice-btn" data-slices="6" title="Šeštadalis (1/6)">1/6</button>
+                    <button type="button" class="btn btn-ice slice-btn" data-slices="8" title="Aštuntadalis (1/8)">1/8</button>
+                    <button type="button" class="btn btn-ice slice-btn" data-slices="12" title="Dvyliktadalis (1/12)">1/12</button>
+                </div>
+
+                <!-- Linijos storis -->
+                <div class="d-flex gap-1" id="sizeSelector">
+                    <button type="button" class="btn btn-ice size-btn" data-size="3" title="Plona linija" aria-label="Plona">
+                        <span class="size-dot" style="width: 5px; height: 5px;"></span>
+                    </button>
+                    <button type="button" class="btn btn-ice size-btn active" data-size="6" title="Vidutinė linija" aria-label="Vidutinė">
+                        <span class="size-dot" style="width: 9px; height: 9px;"></span>
+                    </button>
+                    <button type="button" class="btn btn-ice size-btn" data-size="10" title="Stora linija" aria-label="Stora">
+                        <span class="size-dot" style="width: 13px; height: 13px;"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2 eilutė: Simetrija + Sukomponavimo ir snigimo mygtukai -->
+            <div class="control-row">
+                <label class="mirror-pill" title="Veidrodinis atspindys šakelės viduje">
+                    <input type="checkbox" id="mirrorToggle" checked>
+                    <span><i class="bi bi-symmetry-vertical"></i> Dvipusė</span>
+                </label>
+
+                <button type="button" class="btn btn-magic" id="btnAssemble">
+                    <i class="bi bi-stars me-1"></i> Pilna snaigė!
+                </button>
+
+                <button type="button" class="btn btn-snow-cta" id="btnSnow" title="Paleisti sniegą">
+                    <i class="bi bi-snow"></i> Sniegas
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Pilno ekrano snigimo režimas -->
+    <div id="snowOverlay">
+        <canvas id="snowCanvas"></canvas>
+        <button type="button" class="snow-top-btn" id="btnSnowMute" title="Įjungti / išjungti muziką" aria-label="Garsas">
+            <i class="bi bi-volume-mute-fill"></i>
+        </button>
+        <button type="button" class="snow-top-btn" id="btnExitSnow" title="Grįžti į piešimą" aria-label="Uždaryti">
+            <i class="bi bi-x-lg"></i>
+        </button>
+        <div class="snow-bottom-bar">
+            <button type="button" class="snow-mode-btn" id="btnSnowSmall">
+                ❄️ Mažos
+            </button>
+            <button type="button" class="snow-mode-btn active" id="btnSnowLarge">
+                ❄️ Didelės
+            </button>
+        </div>
+    </div>
+
+    <!-- Išsaugojimo modalinis langas -->
+    <div class="ice-modal-backdrop" id="saveModal">
+        <div class="ice-modal-card">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+                <h5 class="brand-font m-0 text-info">Tavo Ledo Snaigė ❄️</h5>
+                <button type="button" class="btn btn-sm btn-ice" id="btnCloseModal" aria-label="Uždaryti">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <p class="small text-light opacity-75 mb-2">
+                Telefone gali ilgai palaikyti pirštą ant paveikslėlio ir pasirinkti <b>„Atsisiųsti vaizdą“</b>.
+            </p>
+            <div class="preview-img-wrap">
+                <img id="savedPreviewImg" alt="Nupiešta snaigė">
+            </div>
+            <div class="d-grid gap-2 mt-2">
+                <a class="btn btn-magic py-2 text-decoration-none" id="btnDirectDownload" download="mano-ledo-snaige.png" href="#">
+                    <i class="bi bi-download me-1"></i> Atsisiųsti paveikslėlį (PNG)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dalijimosi nuoroda modalinis langas -->
+    <div class="ice-modal-backdrop" id="shareModal">
+        <div class="ice-modal-card text-start">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="brand-font m-0 text-info">Nuoroda nukopijuota! 🔗</h5>
+                <button type="button" class="btn btn-sm btn-ice" id="btnCloseShareModal" aria-label="Uždaryti">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <label class="small text-light opacity-75 mb-1 d-block">Nuoroda į tavo snaigę automatiškai nukopijuota:</label>
+            <div class="d-flex gap-1">
+                <input type="text" class="ice-input" id="shareCodeOutput" readonly>
+                <button type="button" class="btn btn-ice px-3" id="btnCopyShareOutput" title="Kopijuoti nuorodą">
+                    <i class="bi bi-copy"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            // Pagrindinės drobės elementai
+            const canvas = document.getElementById('snowflakeCanvas');
+            const ctx = canvas.getContext('2d');
+            const stage = document.getElementById('canvasStage');
+            const hintPill = document.getElementById('hintPill');
+
+            // Būsenos kintamieji
+            let slices = 4;                  // Snaigės dalių skaičius (4, 6, 8, 12)
+            let brushSize = 6;               // Teptuko storis
+            let mirrorWithinSlice = true;    // Ar taikyti veidrodinį atspindį sukomponavus
+            let isAssembled = false;         // Ar rodoma pilna snaigė
+            let assembleProgress = 0;        // Animacijos progresas (0..1)
+            let rotationAngle = 0;           // Lėtas sukimasis sukomponavus
+
+            // Visi nupiešti brūkšniai: [{ size: number, points: [{x, y}] }]
+            let strokes = [];
+            let currentStroke = null;
+            let isDrawing = false;
+
+            // Drobės matmenys
+            let width = 0;
+            let height = 0;
+            let centerX = 0;
+            let centerY = 0;
+            let radius = 100;
+            let dpr = 1;
+
+            // Pranešimų rodymas
+            let toastTimer = null;
+            function showToast(msg) {
+                const el = document.getElementById('iceToast');
+                el.textContent = msg;
+                el.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+            }
+
+            // Drobės dydžio pritaikymas be pikseliavimo (Retina / HiDPI)
+            function resizeCanvas() {
+                const rect = stage.getBoundingClientRect();
+                width = Math.max(10, rect.width);
+                height = Math.max(10, rect.height);
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                canvas.width = Math.round(width * dpr);
+                canvas.height = Math.round(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                centerX = width / 2;
+                centerY = height / 2;
+                radius = Math.min(width, height) * 0.44;
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+
+            // Sektoriaus kampai
+            function getSectorAngles() {
+                const sectorAngle = (Math.PI * 2) / slices;
+                const startAngle = -Math.PI / 2 - sectorAngle / 2;
+                const endAngle = -Math.PI / 2 + sectorAngle / 2;
+                return { sectorAngle, startAngle, endAngle };
+            }
+
+            // Patikrina, ar taškas patenka į aktyvų piešimo sektorių
+            function isPointInActiveSector(nx, ny) {
+                const dist = Math.hypot(nx, ny);
+                if (dist > 1.0) return false;
+                if (dist < 0.02) return true;
+
+                const { startAngle, endAngle } = getSectorAngles();
+                let angle = Math.atan2(ny, nx);
+                while (angle < startAngle - Math.PI) angle += Math.PI * 2;
+                while (angle > endAngle + Math.PI) angle -= Math.PI * 2;
+
+                return angle >= startAngle - 0.01 && angle <= endAngle + 0.01;
+            }
+
+            function getNormalizedPos(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+                return {
+                    x: (x - centerX) / radius,
+                    y: (y - centerY) / radius
+                };
+            }
+
+            // Glotnios ledo stiliaus linijos piešimas
+            function drawSmoothIceStroke(targetCtx, points, sizePx, scaleRadius) {
+                if (!points || points.length === 0) return;
+
+                targetCtx.lineCap = 'round';
+                targetCtx.lineJoin = 'round';
+
+                const drawPath = () => {
+                    targetCtx.beginPath();
+                    const p0x = points[0].x * scaleRadius;
+                    const p0y = points[0].y * scaleRadius;
+                    targetCtx.moveTo(p0x, p0y);
+
+                    if (points.length === 1) {
+                        targetCtx.lineTo(p0x + 0.1, p0y + 0.1);
+                    } else if (points.length === 2) {
+                        targetCtx.lineTo(points[1].x * scaleRadius, points[1].y * scaleRadius);
+                    } else {
+                        for (let i = 1; i < points.length - 1; i++) {
+                            const xc = ((points[i].x + points[i + 1].x) / 2) * scaleRadius;
+                            const yc = ((points[i].y + points[i + 1].y) / 2) * scaleRadius;
+                            targetCtx.quadraticCurveTo(
+                                points[i].x * scaleRadius,
+                                points[i].y * scaleRadius,
+                                xc,
+                                yc
+                            );
+                        }
+                        const last = points[points.length - 1];
+                        targetCtx.lineTo(last.x * scaleRadius, last.y * scaleRadius);
+                    }
+                    targetCtx.stroke();
+                };
+
+                // Išorinis ledo švytėjimo sluoksnis
+                targetCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+                targetCtx.lineWidth = sizePx * 2.1;
+                drawPath();
+
+                // Vidurinis žydras sluoksnis
+                targetCtx.strokeStyle = 'rgba(186, 230, 253, 0.72)';
+                targetCtx.lineWidth = sizePx * 1.25;
+                drawPath();
+
+                // Ryški balta ledo šerdis
+                targetCtx.strokeStyle = '#ffffff';
+                targetCtx.lineWidth = Math.max(1.2, sizePx * 0.65);
+                drawPath();
+            }
+
+            // Nupiešia visą snaigę arba tik aktyvų fragmentą
+            function renderSnowflakeToContext(targetCtx, cx, cy, r, opts = {}) {
+                const sliceCount = opts.slices || slices;
+                const useMirror = opts.mirror !== undefined ? opts.mirror : mirrorWithinSlice;
+                const fullMode = opts.fullMode !== undefined ? opts.fullMode : isAssembled;
+                const progress = opts.progress !== undefined ? opts.progress : assembleProgress;
+                const rot = opts.rotation || 0;
+                const showGuides = opts.showGuides || false;
+
+                targetCtx.save();
+                targetCtx.translate(cx, cy);
+                targetCtx.rotate(rot);
+
+                const sectorAngle = (Math.PI * 2) / sliceCount;
+                const startAngle = -Math.PI / 2 - sectorAngle / 2;
+                const endAngle = -Math.PI / 2 + sectorAngle / 2;
+
+                // Pagalbinės gairės piešimo režime
+                if (showGuides && !fullMode) {
+                    targetCtx.beginPath();
+                    targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+                    targetCtx.strokeStyle = 'rgba(186, 230, 253, 0.16)';
+                    targetCtx.lineWidth = 1.5;
+                    targetCtx.setLineDash([5, 5]);
+                    targetCtx.stroke();
+                    targetCtx.setLineDash([]);
+
+                    for (let i = 0; i < sliceCount; i++) {
+                        const a = startAngle + i * sectorAngle;
+                        targetCtx.beginPath();
+                        targetCtx.moveTo(0, 0);
+                        targetCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                        targetCtx.strokeStyle = 'rgba(186, 230, 253, 0.12)';
+                        targetCtx.lineWidth = 1;
+                        targetCtx.stroke();
+                    }
+
+                    // Pažymėtas aktyvus piešimo sektorius
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(0, 0);
+                    targetCtx.arc(0, 0, r, startAngle, endAngle);
+                    targetCtx.closePath();
+                    targetCtx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                    targetCtx.fill();
+                    targetCtx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+                    targetCtx.lineWidth = 2;
+                    targetCtx.stroke();
+
+                    if (useMirror) {
+                        targetCtx.beginPath();
+                        targetCtx.moveTo(0, 0);
+                        targetCtx.lineTo(0, -r);
+                        targetCtx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
+                        targetCtx.lineWidth = 1;
+                        targetCtx.setLineDash([3, 4]);
+                        targetCtx.stroke();
+                        targetCtx.setLineDash([]);
+                    }
+                }
+
+                if (!fullMode) {
+                    // Piešiame tik vieną šakelės dalį be išankstinio veidrodinio atspindžio
+                    targetCtx.save();
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(0, 0);
+                    targetCtx.arc(0, 0, r, startAngle, endAngle);
+                    targetCtx.closePath();
+                    targetCtx.clip();
+
+                    const scaleFactor = r / (radius || 150);
+                    for (const stroke of strokes) {
+                        drawSmoothIceStroke(targetCtx, stroke.points, stroke.size * scaleFactor, r);
+                    }
+                    targetCtx.restore();
+                } else {
+                    // Sukomponuota pilna snaigė
+                    const scaleFactor = r / (radius || 150);
+                    const activeCopies = Math.max(1, Math.ceil(sliceCount * progress));
+
+                    for (let i = 0; i < activeCopies; i++) {
+                        const targetRot = i * sectorAngle;
+                        const currentRot = targetRot * Math.min(1, progress * 1.15);
+
+                        targetCtx.save();
+                        targetCtx.rotate(currentRot);
+
+                        targetCtx.beginPath();
+                        targetCtx.moveTo(0, 0);
+                        targetCtx.arc(0, 0, r, startAngle - 0.02, endAngle + 0.02);
+                        targetCtx.closePath();
+                        targetCtx.clip();
+
+                        for (const stroke of strokes) {
+                            drawSmoothIceStroke(targetCtx, stroke.points, stroke.size * scaleFactor, r);
+                        }
+
+                        if (useMirror) {
+                            targetCtx.save();
+                            targetCtx.scale(-1, 1);
+                            for (const stroke of strokes) {
+                                drawSmoothIceStroke(targetCtx, stroke.points, stroke.size * scaleFactor, r);
+                            }
+                            targetCtx.restore();
+                        }
+
+                        targetCtx.restore();
+                    }
+
+                    // Centrinis ledo kristaliukas
+                    if (strokes.length > 0) {
+                        targetCtx.beginPath();
+                        targetCtx.arc(0, 0, Math.max(2.5, r * 0.025), 0, Math.PI * 2);
+                        targetCtx.fillStyle = '#ffffff';
+                        targetCtx.fill();
+                    }
+                }
+
+                targetCtx.restore();
+            }
+
+            // Pagrindinis animacijos ciklas
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                if (isAssembled) {
+                    if (assembleProgress < 1) {
+                        assembleProgress = Math.min(1, assembleProgress + 0.045);
+                    }
+                    rotationAngle += 0.0025;
+                } else {
+                    assembleProgress = 0;
+                    rotationAngle = 0;
+                }
+
+                renderSnowflakeToContext(ctx, centerX, centerY, radius, {
+                    slices,
+                    mirror: mirrorWithinSlice,
+                    fullMode: isAssembled,
+                    progress: assembleProgress,
+                    rotation: rotationAngle,
+                    showGuides: true
+                });
+
+                requestAnimationFrame(animate);
+            }
+
+            // Piešimo įvykiai (pelė ir prisilietimai)
+            function startDrawing(clientX, clientY) {
+                if (isAssembled) {
+                    isAssembled = false;
+                    updateAssembleButtonUI();
+                }
+
+                const pos = getNormalizedPos(clientX, clientY);
+                if (!isPointInActiveSector(pos.x, pos.y)) {
+                    showToast('Piešk šviesiai pažymėtoje dalyje ✨');
+                    return;
+                }
+
+                isDrawing = true;
+                hintPill.style.opacity = '0';
+                currentStroke = {
+                    size: brushSize,
+                    points: [pos]
+                };
+                strokes.push(currentStroke);
+            }
+
+            function continueDrawing(clientX, clientY) {
+                if (!isDrawing || !currentStroke) return;
+
+                const pos = getNormalizedPos(clientX, clientY);
+                if (!isPointInActiveSector(pos.x, pos.y)) {
+                    isDrawing = false;
+                    currentStroke = null;
+                    return;
+                }
+
+                const lastPt = currentStroke.points[currentStroke.points.length - 1];
+                const dist = Math.hypot(pos.x - lastPt.x, pos.y - lastPt.y);
+                if (dist > 0.004) {
+                    currentStroke.points.push(pos);
+                }
+            }
+
+            function stopDrawing() {
+                isDrawing = false;
+                currentStroke = null;
+            }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                startDrawing(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => continueDrawing(e.clientX, e.clientY));
+            window.addEventListener('mouseup', stopDrawing);
+
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (e.touches.length > 0) {
+                    startDrawing(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length > 0) {
+                    continueDrawing(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                stopDrawing();
+            }, { passive: false });
+
+            // Valdymo mygtukų logika
+            function updateAssembleButtonUI() {
+                const btn = document.getElementById('btnAssemble');
+                if (isAssembled) {
+                    btn.classList.add('assembled');
+                    btn.innerHTML = '<i class="bi bi-pencil-square me-1"></i> Grįžti į šakelę';
+                } else {
+                    btn.classList.remove('assembled');
+                    btn.innerHTML = '<i class="bi bi-stars me-1"></i> Pilna snaigė!';
+                }
+            }
+
+            document.getElementById('btnAssemble').addEventListener('click', () => {
+                if (strokes.length === 0) {
+                    showToast('Pirmiausia nupiešk šakelę! ✏️');
+                    return;
+                }
+                isAssembled = !isAssembled;
+                if (isAssembled) {
+                    assembleProgress = 0.05;
+                }
+                updateAssembleButtonUI();
+            });
+
+            document.querySelectorAll('#sliceSelector button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#sliceSelector button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    slices = parseInt(btn.dataset.slices, 10);
+                });
+            });
+
+            document.querySelectorAll('#sizeSelector button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#sizeSelector button').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    brushSize = parseInt(btn.dataset.size, 10);
+                });
+            });
+
+            document.getElementById('mirrorToggle').addEventListener('change', (e) => {
+                mirrorWithinSlice = e.target.checked;
+            });
+
+            document.getElementById('btnUndo').addEventListener('click', () => {
+                if (strokes.length > 0) {
+                    strokes.pop();
+                    if (strokes.length === 0) {
+                        isAssembled = false;
+                        updateAssembleButtonUI();
+                        hintPill.style.opacity = '1';
+                    }
+                }
+            });
+
+            document.getElementById('btnClear').addEventListener('click', () => {
+                strokes = [];
+                isAssembled = false;
+                updateAssembleButtonUI();
+                hintPill.style.opacity = '1';
+            });
+
+            // ==========================================
+            // WEB AUDIO API: „Tyli naktis“ muzikinė dėžutė
+            // ==========================================
+            let audioCtx = null;
+            let musicTimer = null;
+            let isMuted = true;
+            let noteIndex = 0;
+
+            const silentNightMelody = [
+                // Tyli naktis, šventa naktis
+                { f: 392.00, d: 0.75, b: 196.00 }, // G4
+                { f: 440.00, d: 0.25 },            // A4
+                { f: 392.00, d: 0.50 },            // G4
+                { f: 329.63, d: 1.50, b: 130.81 }, // E4
+                { f: 392.00, d: 0.75, b: 196.00 }, // G4
+                { f: 440.00, d: 0.25 },            // A4
+                { f: 392.00, d: 0.50 },            // G4
+                { f: 329.63, d: 1.50, b: 130.81 }, // E4
+
+                // Visi miega, tik vieni
+                { f: 587.33, d: 1.00, b: 196.00 }, // D5
+                { f: 587.33, d: 0.50 },            // D5
+                { f: 493.88, d: 1.50, b: 246.94 }, // B4
+                { f: 523.25, d: 1.00, b: 130.81 }, // C5
+                { f: 523.25, d: 0.50 },            // C5
+                { f: 392.00, d: 1.50, b: 196.00 }, // G4
+
+                // Budi tėvai prie kūdikėlio
+                { f: 440.00, d: 1.00, b: 174.61 }, // A4
+                { f: 440.00, d: 0.50 },            // A4
+                { f: 523.25, d: 0.75, b: 146.83 }, // C5
+                { f: 493.88, d: 0.25 },            // B4
+                { f: 440.00, d: 0.50 },            // A4
+                { f: 392.00, d: 0.75, b: 130.81 }, // G4
+                { f: 440.00, d: 0.25 },            // A4
+                { f: 392.00, d: 0.50 },            // G4
+                { f: 329.63, d: 1.50, b: 130.81 }, // E4
+
+                // Švento, tyraus, mielo vaikelio
+                { f: 440.00, d: 1.00, b: 174.61 }, // A4
+                { f: 440.00, d: 0.50 },            // A4
+                { f: 523.25, d: 0.75, b: 146.83 }, // C5
+                { f: 493.88, d: 0.25 },            // B4
+                { f: 440.00, d: 0.50 },            // A4
+                { f: 392.00, d: 0.75, b: 130.81 }, // G4
+                { f: 440.00, d: 0.25 },            // A4
+                { f: 392.00, d: 0.50 },            // G4
+                { f: 329.63, d: 1.50, b: 130.81 }, // E4
+
+                // Miega dangišku miegu
+                { f: 587.33, d: 1.00, b: 196.00 }, // D5
+                { f: 587.33, d: 0.50 },            // D5
+                { f: 698.46, d: 0.75, b: 246.94 }, // F5
+                { f: 587.33, d: 0.25 },            // D5
+                { f: 493.88, d: 0.50 },            // B4
+                { f: 523.25, d: 1.50, b: 130.81 }, // C5
+                { f: 659.25, d: 1.50, b: 196.00 }, // E5
+
+                // Miega dangišku miegu (pabaiga)
+                { f: 523.25, d: 0.75, b: 130.81 }, // C5
+                { f: 392.00, d: 0.25 },            // G4
+                { f: 329.63, d: 0.50 },            // E4
+                { f: 392.00, d: 0.75, b: 196.00 }, // G4
+                { f: 349.23, d: 0.25 },            // F4
+                { f: 293.66, d: 0.50 },            // D4
+                { f: 261.63, d: 2.40, b: 130.81 }  // C4
+            ];
+
+            function playCelestaTone(freq, durationSec, volume = 0.08) {
+                if (!audioCtx || isMuted) return;
+                const now = audioCtx.currentTime;
+
+                const osc = audioCtx.createOscillator();
+                const overtone = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const overtoneGain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                overtone.type = 'triangle';
+                overtone.frequency.setValueAtTime(freq * 2, now);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.exponentialRampToValueAtTime(volume, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 1.4);
+
+                overtoneGain.gain.setValueAtTime(0.0001, now);
+                overtoneGain.gain.exponentialRampToValueAtTime(volume * 0.18, now + 0.02);
+                overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec * 0.7);
+
+                osc.connect(gain);
+                overtone.connect(overtoneGain);
+                overtoneGain.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                overtone.start(now);
+                osc.stop(now + durationSec * 1.5);
+                overtone.stop(now + durationSec * 1.5);
+            }
+
+            function scheduleNextNote() {
+                if (!isSnowing) return;
+                if (noteIndex >= silentNightMelody.length) {
+                    stopMusic();
+                    isMuted = true;
+                    updateMuteUI();
+                    return;
+                }
+                const item = silentNightMelody[noteIndex];
+                const tempoFactor = 0.85;
+                const noteDuration = item.d * tempoFactor;
+
+                if (!isMuted) {
+                    playCelestaTone(item.f, noteDuration, 0.085);
+                    if (item.b) {
+                        playCelestaTone(item.b, noteDuration * 1.6, 0.04);
+                    }
+                }
+
+                noteIndex++;
+                musicTimer = setTimeout(scheduleNextNote, noteDuration * 1000);
+            }
+
+            function startMusic() {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                stopMusic();
+                noteIndex = 0;
+                scheduleNextNote();
+            }
+
+            function stopMusic() {
+                clearTimeout(musicTimer);
+                musicTimer = null;
+            }
+
+            function updateMuteUI() {
+                const btn = document.getElementById('btnSnowMute');
+                btn.innerHTML = isMuted
+                    ? '<i class="bi bi-volume-mute-fill"></i>'
+                    : '<i class="bi bi-volume-up-fill"></i>';
+            }
+
+            document.getElementById('btnSnowMute').addEventListener('click', () => {
+                isMuted = !isMuted;
+                updateMuteUI();
+                if (!isMuted) {
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                    if (!musicTimer) {
+                        startMusic();
+                    }
+                }
+            });
+
+            // ==========================================
+            // PILNO EKRANO SNIGIMO REŽIMAS
+            // ==========================================
+            const snowOverlay = document.getElementById('snowOverlay');
+            const snowCanvas = document.getElementById('snowCanvas');
+            const snowCtx = snowCanvas.getContext('2d');
+            let isSnowing = false;
+            let snowSmallMode = false;
+            let snowFlakes = [];
+            let snowAnimId = null;
+
+            function resizeSnowCanvas() {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                snowCanvas.width = Math.round(w * ratio);
+                snowCanvas.height = Math.round(h * ratio);
+                snowCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            }
+
+            window.addEventListener('resize', () => {
+                if (isSnowing) resizeSnowCanvas();
+            });
+
+            function createSnowflakes() {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const count = snowSmallMode ? 22 : 5;
+                const sliceOptions = [4, 6, 8, 12];
+                snowFlakes = [];
+
+                for (let i = 0; i < count; i++) {
+                    const baseR = snowSmallMode
+                        ? (12 + Math.random() * 14)
+                        : (55 + Math.random() * 45);
+
+                    snowFlakes.push({
+                        x: Math.random() * w,
+                        y: Math.random() * h - h * 0.2,
+                        r: baseR,
+                        speedY: snowSmallMode ? (0.45 + Math.random() * 0.7) : (0.55 + Math.random() * 0.75),
+                        swayAmp: 0.4 + Math.random() * 0.9,
+                        swayFreq: 0.008 + Math.random() * 0.012,
+                        phase: Math.random() * Math.PI * 2,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.015,
+                        slices: sliceOptions[Math.floor(Math.random() * sliceOptions.length)],
+                        mirror: Math.random() > 0.35
+                    });
+                }
+            }
+
+            function animateSnow() {
+                if (!isSnowing) return;
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+
+                snowCtx.clearRect(0, 0, w, h);
+
+                for (const flake of snowFlakes) {
+                    flake.y += flake.speedY;
+                    flake.phase += flake.swayFreq;
+                    flake.x += Math.sin(flake.phase) * flake.swayAmp;
+                    flake.rotation += flake.rotSpeed;
+
+                    if (flake.y - flake.r > h) {
+                        flake.y = -flake.r - 10;
+                        flake.x = Math.random() * w;
+                    }
+                    if (flake.x < -flake.r) flake.x = w + flake.r;
+                    if (flake.x > w + flake.r) flake.x = -flake.r;
+
+                    renderSnowflakeToContext(snowCtx, flake.x, flake.y, flake.r, {
+                        slices: flake.slices,
+                        mirror: flake.mirror,
+                        fullMode: true,
+                        progress: 1,
+                        rotation: flake.rotation,
+                        showGuides: false
+                    });
+                }
+
+                snowAnimId = requestAnimationFrame(animateSnow);
+            }
+
+            function updateSnowSizeButtons() {
+                document.getElementById('btnSnowSmall').classList.toggle('active', snowSmallMode);
+                document.getElementById('btnSnowLarge').classList.toggle('active', !snowSmallMode);
+            }
+
+            document.getElementById('btnSnow').addEventListener('click', () => {
+                if (strokes.length === 0) {
+                    showToast('Pirmiausia nupiešk snaigės šakelę! ❄️');
+                    return;
+                }
+                isSnowing = true;
+                isMuted = true;
+                updateMuteUI();
+                snowOverlay.classList.add('active');
+                resizeSnowCanvas();
+                createSnowflakes();
+                startMusic();
+                animateSnow();
+            });
+
+            document.getElementById('btnExitSnow').addEventListener('click', () => {
+                isSnowing = false;
+                stopMusic();
+                cancelAnimationFrame(snowAnimId);
+                snowOverlay.classList.remove('active');
+            });
+
+            document.getElementById('btnSnowSmall').addEventListener('click', () => {
+                snowSmallMode = true;
+                updateSnowSizeButtons();
+                createSnowflakes();
+            });
+
+            document.getElementById('btnSnowLarge').addEventListener('click', () => {
+                snowSmallMode = false;
+                updateSnowSizeButtons();
+                createSnowflakes();
+            });
+
+            // ==========================================
+            // PAVEIKSLĖLIO PARSIUNTIMAS (PNG)
+            // ==========================================
+            document.getElementById('btnSave').addEventListener('click', () => {
+                if (strokes.length === 0) {
+                    showToast('Pirmiausia nupiešk snaigę! ✨');
+                    return;
+                }
+
+                const exportSize = 900;
+                const expCanvas = document.createElement('canvas');
+                expCanvas.width = exportSize;
+                expCanvas.height = exportSize;
+                const expCtx = expCanvas.getContext('2d');
+
+                const grad = expCtx.createRadialGradient(
+                    exportSize / 2, exportSize / 2, 40,
+                    exportSize / 2, exportSize / 2, exportSize * 0.7
+                );
+                grad.addColorStop(0, '#164e78');
+                grad.addColorStop(0.6, '#092440');
+                grad.addColorStop(1, '#030e1c');
+                expCtx.fillStyle = grad;
+                expCtx.fillRect(0, 0, exportSize, exportSize);
+
+                renderSnowflakeToContext(expCtx, exportSize / 2, exportSize / 2, exportSize * 0.41, {
+                    slices,
+                    mirror: mirrorWithinSlice,
+                    fullMode: true,
+                    progress: 1,
+                    rotation: 0,
+                    showGuides: false
+                });
+
+                const dataUrl = expCanvas.toDataURL('image/png');
+                const dlLink = document.getElementById('btnDirectDownload');
+                dlLink.href = dataUrl;
+                dlLink.click();
+
+                document.getElementById('savedPreviewImg').src = dataUrl;
+                document.getElementById('saveModal').classList.add('show');
+            });
+
+            document.getElementById('btnCloseModal').addEventListener('click', () => {
+                document.getElementById('saveModal').classList.remove('show');
+            });
+
+            // ==========================================
+            // DALIJIMASIS NUORODA (?s=...)
+            // ==========================================
+            function encodeSnowflakeData() {
+                const compact = {
+                    n: slices,
+                    m: mirrorWithinSlice ? 1 : 0,
+                    s: strokes.map(st => [
+                        st.size,
+                        st.points.map(p => [Math.round(p.x * 1000), Math.round(p.y * 1000)])
+                    ])
+                };
+                const json = JSON.stringify(compact);
+                return btoa(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+
+            function decodeSnowflakeData(encoded) {
+                try {
+                    let b64 = encoded.trim().replace(/-/g, '+').replace(/_/g, '/');
+                    while (b64.length % 4) b64 += '=';
+                    const compact = JSON.parse(atob(b64));
+                    if (!compact || !Array.isArray(compact.s)) return false;
+
+                    slices = [4, 6, 8, 12].includes(compact.n) ? compact.n : 4;
+                    mirrorWithinSlice = Boolean(compact.m);
+                    strokes = compact.s.map(item => ({
+                        size: Number(item[0]) || 6,
+                        points: (item[1] || []).map(pt => ({
+                            x: pt[0] / 1000,
+                            y: pt[1] / 1000
+                        }))
+                    }));
+
+                    document.querySelectorAll('#sliceSelector button').forEach(btn => {
+                        btn.classList.toggle('active', parseInt(btn.dataset.slices, 10) === slices);
+                    });
+                    document.getElementById('mirrorToggle').checked = mirrorWithinSlice;
+
+                    if (strokes.length > 0) {
+                        isAssembled = true;
+                        assembleProgress = 1;
+                        hintPill.style.opacity = '0';
+                        updateAssembleButtonUI();
+                    }
+                    return true;
+                } catch (err) {
+                    return false;
+                }
+            }
+
+            function buildShareUrl() {
+                const encoded = encodeSnowflakeData();
+                let base = window.location.href.replace(/^blob:/i, '').split('?')[0].split('#')[0];
+                return `${base}?s=${encoded}`;
+            }
+
+            function copyTextFallback(text) {
+                const temp = document.createElement('textarea');
+                temp.value = text;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+                document.body.appendChild(temp);
+                temp.select();
+                try {
+                    document.execCommand('copy');
+                } catch (e) {}
+                document.body.removeChild(temp);
+            }
+
+            document.getElementById('btnShareLink').addEventListener('click', () => {
+                if (strokes.length === 0) {
+                    showToast('Pirmiausia nupiešk snaigę! ✨');
+                    return;
+                }
+                const url = buildShareUrl();
+                const input = document.getElementById('shareCodeOutput');
+                input.value = url;
+                copyTextFallback(url);
+                document.getElementById('shareModal').classList.add('show');
+                input.focus();
+                input.select();
+                showToast('Nuoroda nukopijuota! 🔗');
+            });
+
+            document.getElementById('btnCopyShareOutput').addEventListener('click', () => {
+                const input = document.getElementById('shareCodeOutput');
+                copyTextFallback(input.value);
+                input.select();
+                showToast('Nuoroda nukopijuota! 🔗');
+            });
+
+            document.getElementById('btnCloseShareModal').addEventListener('click', () => {
+                document.getElementById('shareModal').classList.remove('show');
+            });
+
+            // Patikriname, ar nuorodoje yra užkoduota snaigė (?s=...)
+            function loadFromUrlParams() {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const sParam = params.get('s');
+                    if (sParam && decodeSnowflakeData(sParam)) {
+                        showToast('Snaigė atkurta iš nuorodos! ❄️');
+                    }
+                } catch (e) {}
+            }
+
+            // Paleidimas
+            resizeCanvas();
+            loadFromUrlParams();
+            animate();
+        })();
+    </script>
+</body>
+</html>
