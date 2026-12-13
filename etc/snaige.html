@@ -726,7 +726,7 @@
                 const endAngle = -Math.PI / 2 + sectorAngle / 2;
 
                 // Pagalbinės gairės piešimo režime
-                if (showGuides && !fullMode) {
+                if (showGuides) {
                     targetCtx.beginPath();
                     targetCtx.arc(0, 0, r, 0, Math.PI * 2);
                     targetCtx.strokeStyle = 'rgba(186, 230, 253, 0.16)';
@@ -836,11 +836,10 @@
                     if (assembleProgress < 1) {
                         assembleProgress = Math.min(1, assembleProgress + 0.045);
                     }
-                    rotationAngle += 0.0025;
                 } else {
                     assembleProgress = 0;
-                    rotationAngle = 0;
                 }
+                rotationAngle = 0;
 
                 renderSnowflakeToContext(ctx, centerX, centerY, radius, {
                     slices,
@@ -856,11 +855,6 @@
 
             // Piešimo įvykiai (pelė ir prisilietimai)
             function startDrawing(clientX, clientY) {
-                if (isAssembled) {
-                    isAssembled = false;
-                    updateAssembleButtonUI();
-                }
-
                 const pos = getNormalizedPos(clientX, clientY);
                 if (!isPointInActiveSector(pos.x, pos.y)) {
                     showToast('Piešk šviesiai pažymėtoje dalyje ✨');
@@ -1246,7 +1240,7 @@
                     return;
                 }
                 isSnowing = true;
-                isMuted = true;
+                isMuted = false;
                 updateMuteUI();
                 snowOverlay.classList.add('active');
                 resizeSnowCanvas();
