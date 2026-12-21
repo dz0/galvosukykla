@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Territory.io — Paper.io 2 Clone</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #dce3ee;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    /* Minimal HUD */
+    .hud-top-left {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: calc(14px + env(safe-area-inset-left));
+      pointer-events: none;
+      display: flex;
+      gap: 8px;
+      z-index: 2;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 14px rgba(20, 35, 60, 0.12);
+      font-weight: 700;
+      font-size: 15px;
+      color: #1f2937;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      background: #2f80ed;
+    }
+
+    .leaderboard {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      right: calc(14px + env(safe-area-inset-right));
+      width: 170px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      z-index: 2;
+    }
+    .lb-row {
+      position: relative;
+      height: 24px;
+      border-radius: 7px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 2px 8px rgba(20, 35, 60, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    .lb-bar {
+      position: absolute;
+      inset: 0 auto 0 0;
+      opacity: 0.42;
+      z-index: 0;
+    }
+    .lb-row span { position: relative; z-index: 1; }
+    .lb-row.me { outline: 2px solid rgba(31, 41, 55, 0.55); }
+
+    @media (max-width: 520px) {
+      .pill { padding: 6px 11px; font-size: 13px; }
+      .leaderboard { width: 132px; gap: 4px; }
+      .lb-row { height: 21px; font-size: 11px; padding: 0 7px; }
+      .card { padding: 24px 26px; min-width: 240px; }
+    }
+
+    /* Minimal Start / Game Over Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(220, 227, 238, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 10;
+      transition: opacity 0.2s ease;
+      padding: 16px;
+    }
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      padding: 28px 34px;
+      border-radius: 20px;
+      box-shadow: 0 14px 40px rgba(20, 35, 60, 0.18);
+      text-align: center;
+      min-width: 260px;
+    }
+    .card h1 {
+      font-size: 28px;
+      letter-spacing: -0.5px;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+    .card p {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 18px;
+    }
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .stat strong {
+      display: block;
+      font-size: 22px;
+      color: #111827;
+    }
+    .stat span {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #6b7280;
+      font-weight: 700;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 38px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(135deg, #2f80ed, #1d4ed8);
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(47, 128, 237, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(47, 128, 237, 0.42); }
+    button:active { transform: translateY(1px); }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div class="hud-top-left" id="hudLeft" style="display:none">
+    <div class="pill"><span class="dot" id="myColorDot"></span><span id="pctText">0.0%</span></div>
+    <div class="pill">⚔ <span id="killsText">0</span></div>
+  </div>
+
+  <div class="leaderboard" id="leaderboard"></div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h1 id="overlayTitle">Territory.io</h1>
+      <p id="overlaySub">Slide finger to steer • ← and → arrows on desktop</p>
+      <div class="stats" id="overlayStats" style="display:none">
+        <div class="stat"><strong id="finalPct">0%</strong><span>Area</span></div>
+        <div class="stat"><strong id="finalKills">0</strong><span>Kills</span></div>
+        <div class="stat"><strong id="bestPct">0%</strong><span>Best</span></div>
+      </div>
+      <button id="playBtn">PLAY</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const hudLeft = document.getElementById('hudLeft');
+    const myColorDot = document.getElementById('myColorDot');
+    const pctText = document.getElementById('pctText');
+    const killsText = document.getElementById('killsText');
+    const lbEl = document.getElementById('leaderboard');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlaySub = document.getElementById('overlaySub');
+    const overlayStats = document.getElementById('overlayStats');
+    const finalPctEl = document.getElementById('finalPct');
+    const finalKillsEl = document.getElementById('finalKills');
+    const bestPctEl = document.getElementById('bestPct');
+    const playBtn = document.getElementById('playBtn');
+
+    // ---------------- World / Grid Configuration ----------------
+    const GRID = 280;                  // 280x280 logical cells
+    const CELL = 5;                    // px per cell
+    const WORLD_SIZE = GRID * CELL;    // 1400px
+    const HALF = WORLD_SIZE / 2;       // 700px
+    const ARENA_R = 670;               // circular arena radius
+    const TOTAL = GRID * GRID;
+
+    const PLAYER_SPEED = 195;          // px/s
+    const TURN_RATE = 5.4;             // rad/s
+    const HEAD_R = 13;                 // head visual half-size
+    const TRAIL_WIDTH = 16;            // visual trail width
+    const HIT_DIST_SQ = 12 * 12;       // head-to-trail collision threshold
+    const TRAIL_STEP_SQ = 6 * 6;       // distance between stored trail points
+    const SELF_IGNORE_LEN = 50;        // px behind head ignored for self-hit
+    const SPAWN_R = 44;                // starting circle territory radius
+    const BOT_COUNT = 7;
+
+    // Virtual floating joystick (smartphone touch steering)
+    const JOY_RADIUS = 54;
+    const JOY_DEADZONE = 8;
+
+    // Color palettes (index 0 unused)
+    const PALETTES = [
+      null,
+      { name: 'You',    main: '#2f80ed', dark: '#1c54a6', trail: 'rgba(47,128,237,0.58)',  rgb: [47, 128, 237] },
+      { name: 'Coral',  main: '#ff5d6c', dark: '#bd3442', trail: 'rgba(255,93,108,0.58)',  rgb: [255, 93, 108] },
+      { name: 'Mint',   main: '#14b89a', dark: '#0d7e6a', trail: 'rgba(20,184,154,0.58)',  rgb: [20, 184, 154] },
+      { name: 'Amber',  main: '#f59e0b', dark: '#b46f04', trail: 'rgba(245,158,11,0.58)',  rgb: [245, 158, 11] },
+      { name: 'Violet', main: '#8b5cf6', dark: '#5e36ba', trail: 'rgba(139,92,246,0.58)',  rgb: [139, 92, 246] },
+      { name: 'Lime',   main: '#65c42b', dark: '#418916', trail: 'rgba(101,196,43,0.58)',  rgb: [101, 196, 43] },
+      { name: 'Sky',    main: '#06b6d4', dark: '#077b91', trail: 'rgba(6,182,212,0.58)',   rgb: [6, 182, 212] },
+      { name: 'Rose',   main: '#ec4899', dark: '#a62666', trail: 'rgba(236,72,153,0.58)',  rgb: [236, 72, 153] },
+    ];
+
+    // Precompute darkened RGBA for 2.5D extrusion shadow
+    const DARK_RGB = PALETTES.map(p => p ? [
+      Math.round(p.rgb[0] * 0.72),
+      Math.round(p.rgb[1] * 0.72),
+      Math.round(p.rgb[2] * 0.72),
+    ] : [0, 0, 0]);
+
+    // ---------------- Offscreen Territory Layers ----------------
+    const terrCanvas = document.createElement('canvas');
+    terrCanvas.width = GRID;
+    terrCanvas.height = GRID;
+    const terrCtx = terrCanvas.getContext('2d');
+    const terrImg = terrCtx.createImageData(GRID, GRID);
+    const terrData = terrImg.data;
+
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = GRID;
+    shadowCanvas.height = GRID;
+    const shadowCtx = shadowCanvas.getContext('2d');
+    const shadowImg = shadowCtx.createImageData(GRID, GRID);
+    const shadowData = shadowImg.data;
+
+    let dirtyTerr = false;
+
+    // Logical arrays (reused to avoid GC pressure)
+    const inArena = new Uint8Array(TOTAL);
+    const owner = new Uint8Array(TOTAL);
+    const compId = new Int32Array(TOTAL);
+    const bfsQueue = new Int32Array(TOTAL);
+    const scores = new Int32Array(PALETTES.length);
+    let totalArenaCells = 0;
+
+    for (let gy = 0; gy < GRID; gy++) {
+      const wy = (gy + 0.5) * CELL - HALF;
+      for (let gx = 0; gx < GRID; gx++) {
+        const wx = (gx + 0.5) * CELL - HALF;
+        const idx = gy * GRID + gx;
+        if (wx * wx + wy * wy <= ARENA_R * ARENA_R) {
+          inArena[idx] = 1;
+          totalArenaCells++;
+        }
+      }
+    }
+
+    function setCell(idx, newId) {
+      const oldId = owner[idx];
+      if (oldId === newId) return;
+      if (oldId > 0) scores[oldId]--;
+      if (newId > 0) scores[newId]++;
+      owner[idx] = newId;
+
+      const p = idx * 4;
+      if (newId === 0) {
+        terrData[p + 3] = 0;
+        shadowData[p + 3] = 0;
+      } else {
+        const rgb = PALETTES[newId].rgb;
+        terrData[p] = rgb[0];
+        terrData[p + 1] = rgb[1];
+        terrData[p + 2] = rgb[2];
+        terrData[p + 3] = 255;
+
+        const drgb = DARK_RGB[newId];
+        shadowData[p] = drgb[0];
+        shadowData[p + 1] = drgb[1];
+        shadowData[p + 2] = drgb[2];
+        shadowData[p + 3] = 255;
+      }
+      dirtyTerr = true;
+    }
+
+    function clearOwner(id) {
+      for (let i = 0; i < TOTAL; i++) {
+        if (owner[i] === id) setCell(i, 0);
+      }
+    }
+
+    function worldToGrid(x, y) {
+      const gx = Math.max(0, Math.min(GRID - 1, Math.floor((x + HALF) / CELL)));
+      const gy = Math.max(0, Math.min(GRID - 1, Math.floor((y + HALF) / CELL)));
+      return [gx, gy];
+    }
+
+    function worldToIdx(x, y) {
+      const gx = Math.max(0, Math.min(GRID - 1, Math.floor((x + HALF) / CELL)));
+      const gy = Math.max(0, Math.min(GRID - 1, Math.floor((y + HALF) / CELL)));
+      return gy * GRID + gx;
+    }
+
+    function flushTerritory() {
+      if (!dirtyTerr) return;
+      terrCtx.putImageData(terrImg, 0, 0);
+      shadowCtx.putImageData(shadowImg, 0, 0);
+      dirtyTerr = false;
+    }
+
+    // ---------------- Geometry & Capture ----------------
+    function stampBrush(gx, gy, id) {
+      const offsets = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < offsets.length; i++) {
+        const nx = gx + offsets[i][0];
+        const ny = gy + offsets[i][1];
+        if (nx >= 0 && nx < GRID && ny >= 0 && ny < GRID) {
+          const idx = ny * GRID + nx;
+          if (inArena[idx]) setCell(idx, id);
+        }
+      }
+    }
+
+    // 4-connected supercover Bresenham line so flood fill cannot leak diagonally
+    function rasterizeSegment(x0, y0, x1, y1, id) {
+      let [gx0, gy0] = worldToGrid(x0, y0);
+      const [gx1, gy1] = worldToGrid(x1, y1);
+      const dx = Math.abs(gx1 - gx0);
+      const dy = Math.abs(gy1 - gy0);
+      const sx = gx0 < gx1 ? 1 : -1;
+      const sy = gy0 < gy1 ? 1 : -1;
+      let err = dx - dy;
+
+      stampBrush(gx0, gy0, id);
+      while (gx0 !== gx1 || gy0 !== gy1) {
+        const e2 = err * 2;
+        if (e2 > -dy && e2 < dx) {
+          err -= dy;
+          gx0 += sx;
+          stampBrush(gx0, gy0, id);
+          err += dx;
+          gy0 += sy;
+          stampBrush(gx0, gy0, id);
+        } else if (e2 > -dy) {
+          err -= dy;
+          gx0 += sx;
+          stampBrush(gx0, gy0, id);
+        } else {
+          err += dx;
+          gy0 += sy;
+          stampBrush(gx0, gy0, id);
+        }
+      }
+    }
+
+    function captureTerritory(entity) {
+      const id = entity.id;
+      const trail = entity.trail;
+
+      for (let i = 1; i < trail.length; i++) {
+        rasterizeSegment(trail[i - 1].x, trail[i - 1].y, trail[i].x, trail[i].y, id);
+      }
+
+      // Label every connected component of cells inside the arena NOT owned by `id`.
+      // All components except the single largest one are enclosed -> capture them!
+      compId.fill(0);
+      let cid = 0;
+      let largestCid = 0;
+      let largestSize = 0;
+
+      for (let i = 0; i < TOTAL; i++) {
+        if (inArena[i] === 1 && owner[i] !== id && compId[i] === 0) {
+          cid++;
+          let head = 0, tail = 0;
+          bfsQueue[tail++] = i;
+          compId[i] = cid;
+
+          while (head < tail) {
+            const curr = bfsQueue[head++];
+            const x = curr % GRID;
+            const y = (curr / GRID) | 0;
+
+            if (x > 0) {
+              const n = curr - 1;
+              if (inArena[n] === 1 && owner[n] !== id && compId[n] === 0) {
+                compId[n] = cid; bfsQueue[tail++] = n;
+              }
+            }
+            if (x < GRID - 1) {
+              const n = curr + 1;
+              if (inArena[n] === 1 && owner[n] !== id && compId[n] === 0) {
+                compId[n] = cid; bfsQueue[tail++] = n;
+              }
+            }
+            if (y > 0) {
+              const n = curr - GRID;
+              if (inArena[n] === 1 && owner[n] !== id && compId[n] === 0) {
+                compId[n] = cid; bfsQueue[tail++] = n;
+              }
+            }
+            if (y < GRID - 1) {
+              const n = curr + GRID;
+              if (inArena[n] === 1 && owner[n] !== id && compId[n] === 0) {
+                compId[n] = cid; bfsQueue[tail++] = n;
+              }
+            }
+          }
+
+          if (tail > largestSize) {
+            largestSize = tail;
+            largestCid = cid;
+          }
+        }
+      }
+
+      if (cid > 1) {
+        for (let i = 0; i < TOTAL; i++) {
+          if (inArena[i] === 1 && compId[i] > 0 && compId[i] !== largestCid) {
+            setCell(i, id);
+          }
+        }
+      }
+
+      // Check encircled enemies or completely wiped-out enemies
+      for (const other of entities) {
+        if (!other.alive || other.id === id) continue;
+        if (owner[worldToIdx(other.x, other.y)] === id || scores[other.id] === 0) {
+          killEntity(other, entity);
+        }
+      }
+
+      // Win condition if human covers nearly whole map
+      if (entity.isPlayer && scores[id] >= totalArenaCells * 0.995 && mode === 'playing') {
+        endMatch(true);
+      }
+    }
+
+    function distToSegSq(px, py, ax, ay, bx, by) {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return (px - ax) * (px - ax) + (py - ay) * (py - ay);
+      let t = ((px - ax) * dx + (py - ay) * dy) / lenSq;
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
+      const cx = ax + t * dx;
+      const cy = ay + t * dy;
+      return (px - cx) * (px - cx) + (py - cy) * (py - cy);
+    }
+
+    function angleDiff(target, current) {
+      let d = (target - current) % (Math.PI * 2);
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      return d;
+    }
+
+    // ---------------- Entities & Particles ----------------
+    let entities = [];
+    let particles = [];
+    let player = null;
+    let mode = 'menu'; // 'menu' | 'playing' | 'gameover' | 'victory'
+    let camX = 0, camY = 0, camZoom = 1;
+    let bestPct = 0;
+    try { bestPct = parseFloat(localStorage.getItem('territory_best_pct') || '0') || 0; } catch {}
+
+    // ---------------- Input (Left/Right Arrows + Touch Finger Guiding) ----------------
+    let turnLeft = false;
+    let turnRight = false;
+
+    let joyPointerId = null;
+    let joyOriginX = 0, joyOriginY = 0;
+    let joyX = 0, joyY = 0;
+    let joyAngle = null;
+
+    function resetInputs() {
+      turnLeft = false;
+      turnRight = false;
+      joyPointerId = null;
+      joyAngle = null;
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        turnLeft = true;
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        turnRight = true;
+      } else if ((e.key === ' ' || e.key === 'Enter') && mode !== 'playing') {
+        startMatch();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft') turnLeft = false;
+      else if (e.key === 'ArrowRight') turnRight = false;
+    });
+
+    window.addEventListener('blur', resetInputs);
+
+    // Floating virtual joystick for touch screens (follows finger smoothly)
+    canvas.addEventListener('pointerdown', e => {
+      if (mode !== 'playing') return;
+      if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+      if (joyPointerId !== null) return;
+      joyPointerId = e.pointerId;
+      joyOriginX = e.clientX;
+      joyOriginY = e.clientY;
+      joyX = e.clientX;
+      joyY = e.clientY;
+      joyAngle = null;
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerId !== joyPointerId) return;
+      joyX = e.clientX;
+      joyY = e.clientY;
+      const dx = joyX - joyOriginX;
+      const dy = joyY - joyOriginY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > JOY_DEADZONE) {
+        joyAngle = Math.atan2(dy, dx);
+      }
+      // Pull anchor along with finger so reversing direction is always a quick flick
+      if (dist > JOY_RADIUS) {
+        const pull = dist - JOY_RADIUS;
+        joyOriginX += (dx / dist) * pull;
+        joyOriginY += (dy / dist) * pull;
+      }
+    });
+
+    function endTouch(e) {
+      if (e.pointerId !== joyPointerId) return;
+      joyPointerId = null;
+      joyAngle = null;
+    }
+    canvas.addEventListener('pointerup', endTouch);
+    canvas.addEventListener('pointercancel', endTouch);
+
+    // Guard against iOS Safari scroll/bounce/pinch-zoom during gameplay
+    canvas.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+
+    playBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      startMatch();
+    });
+
+    // ---------------- Spawning & Lifecycle ----------------
+    function spawnParticles(x, y, color, count = 18) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 50 + Math.random() * 190;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          size: 4 + Math.random() * 6,
+          life: 0.45 + Math.random() * 0.4,
+          maxLife: 0.85,
+          color,
+        });
+      }
+    }
+
+    function findSpawnPoint(preferCenter) {
+      if (preferCenter) return [0, 0];
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 110 + Math.random() * (ARENA_R - 210);
+        const x = Math.cos(ang) * rad;
+        const y = Math.sin(ang) * rad;
+        let ok = true;
+        for (const e of entities) {
+          if (!e.alive) continue;
+          const dx = e.x - x, dy = e.y - y;
+          if (dx * dx + dy * dy < 170 * 170) { ok = false; break; }
+        }
+        if (ok && owner[worldToIdx(x, y)] === 0) return [x, y];
+      }
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.random() * (ARENA_R - 220);
+      return [Math.cos(ang) * rad, Math.sin(ang) * rad];
+    }
+
+    function createEntity(id, isPlayer) {
+      const [sx, sy] = findSpawnPoint(isPlayer);
+      const angle = Math.random() * Math.PI * 2;
+      const entity = {
+        id,
+        isPlayer,
+        palette: PALETTES[id],
+        x: sx,
+        y: sy,
+        angle,
+        targetAngle: angle,
+        alive: true,
+        outside: false,
+        lastSafeX: sx,
+        lastSafeY: sy,
+        trail: [],
+        kills: 0,
+        respawnTimer: 0,
+        // Bot AI state
+        aiState: 'roam',
+        aiTimer: 0.6,
+        aiTurnDir: Math.random() < 0.5 ? 1 : -1,
+      };
+      paintCircleTerritory(sx, sy, SPAWN_R, id);
+      return entity;
+    }
+
+    function paintCircleTerritory(cx, cy, r, id) {
+      const rSq = r * r;
+      const [gx0, gy0] = worldToGrid(cx - r, cy - r);
+      const [gx1, gy1] = worldToGrid(cx + r, cy + r);
+      for (let gy = gy0; gy <= gy1; gy++) {
+        const wy = (gy + 0.5) * CELL - HALF;
+        for (let gx = gx0; gx <= gx1; gx++) {
+          const wx = (gx + 0.5) * CELL - HALF;
+          const idx = gy * GRID + gx;
+          if (inArena[idx] && (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy) <= rSq) {
+            setCell(idx, id);
+          }
+        }
+      }
+    }
+
+    function respawnBot(bot) {
+      const [sx, sy] = findSpawnPoint(false);
+      bot.x = sx;
+      bot.y = sy;
+      bot.angle = Math.random() * Math.PI * 2;
+      bot.targetAngle = bot.angle;
+      bot.alive = true;
+      bot.outside = false;
+      bot.lastSafeX = sx;
+      bot.lastSafeY = sy;
+      bot.trail.length = 0;
+      bot.kills = 0;
+      bot.aiState = 'roam';
+      bot.aiTimer = 0.6;
+      bot.aiTurnDir = Math.random() < 0.5 ? 1 : -1;
+      paintCircleTerritory(sx, sy, SPAWN_R, bot.id);
+    }
+
+    function killEntity(victim, killer) {
+      if (!victim.alive) return;
+      victim.alive = false;
+      spawnParticles(victim.x, victim.y, victim.palette.main, 22);
+      for (let i = 0; i < victim.trail.length; i += 4) {
+        spawnParticles(victim.trail[i].x, victim.trail[i].y, victim.palette.main, 2);
+      }
+      const finalPct = (scores[victim.id] / totalArenaCells) * 100;
+      clearOwner(victim.id);
+      victim.trail.length = 0;
+      victim.outside = false;
+
+      if (killer && killer.alive && killer.id !== victim.id) {
+        killer.kills++;
+      }
+
+      if (victim.isPlayer && mode === 'playing') {
+        endMatch(false, finalPct, victim.kills);
+      } else {
+        victim.respawnTimer = 1.8;
+      }
+    }
+
+    function resetWorld(includePlayer) {
+      owner.fill(0);
+      scores.fill(0);
+      terrData.fill(0);
+      shadowData.fill(0);
+      dirtyTerr = true;
+      flushTerritory();
+
+      particles.length = 0;
+      entities = [];
+      player = null;
+
+      if (includePlayer) {
+        player = createEntity(1, true);
+        entities.push(player);
+        camX = player.x;
+        camY = player.y;
+        myColorDot.style.background = player.palette.main;
+      }
+
+      for (let i = 0; i < BOT_COUNT; i++) {
+        entities.push(createEntity(i + 2, false));
+      }
+      flushTerritory();
+    }
+
+    function startMatch() {
+      resetInputs();
+      mode = 'playing';
+      overlay.classList.add('hidden');
+      hudLeft.style.display = 'flex';
+      resetWorld(true);
+    }
+
+    function endMatch(won, areaPct, kills) {
+      resetInputs();
+      mode = won ? 'victory' : 'gameover';
+      const pct = areaPct !== undefined ? areaPct : (scores[1] / totalArenaCells) * 100;
+      const k = kills !== undefined ? kills : (player ? player.kills : 0);
+      if (pct > bestPct) {
+        bestPct = pct;
+        try { localStorage.setItem('territory_best_pct', bestPct.toFixed(1)); } catch {}
+      }
+      overlayTitle.textContent = won ? 'Victory!' : 'Game Over';
+      overlaySub.textContent = won ? 'You conquered the entire arena!' : 'Slide finger to steer • ← and → arrows on desktop';
+      finalPctEl.textContent = pct.toFixed(1) + '%';
+      finalKillsEl.textContent = k;
+      bestPctEl.textContent = bestPct.toFixed(1) + '%';
+      overlayStats.style.display = 'flex';
+      playBtn.textContent = 'Play Again';
+      overlay.classList.remove('hidden');
+      hudLeft.style.display = 'none';
+    }
+
+    // ---------------- Bot AI ----------------
+    function findOwnCellFallback(bot) {
+      for (let i = 0; i < 60; i++) {
+        const gx = (Math.random() * GRID) | 0;
+        const gy = (Math.random() * GRID) | 0;
+        if (owner[gy * GRID + gx] === bot.id) {
+          return [(gx + 0.5) * CELL - HALF, (gy + 0.5) * CELL - HALF];
+        }
+      }
+      return [bot.lastSafeX, bot.lastSafeY];
+    }
+
+    function updateBotAI(bot, dt) {
+      bot.aiTimer -= dt;
+      const distCenter = Math.hypot(bot.x, bot.y);
+
+      // Defensive retreat if another head gets close to bot's active trail
+      if (bot.outside && bot.trail.length > 0) {
+        for (const other of entities) {
+          if (!other.alive || other.id === bot.id) continue;
+          for (let i = 0; i < bot.trail.length; i += 3) {
+            const tp = bot.trail[i];
+            const dx = other.x - tp.x, dy = other.y - tp.y;
+            if (dx * dx + dy * dy < 150 * 150) {
+              bot.aiState = 'return';
+              bot.aiTimer = 0.5;
+              break;
+            }
+          }
+          if (bot.aiState === 'return') break;
+        }
+      }
+
+      // Opportunistic cut if enemy trail is very close
+      if (bot.aiState !== 'return') {
+        let chase = null;
+        let bestD2 = 105 * 105;
+        for (const other of entities) {
+          if (!other.alive || other.id === bot.id || !other.outside) continue;
+          for (let i = 2; i < other.trail.length - 1; i += 2) {
+            const tp = other.trail[i];
+            const dx = tp.x - bot.x, dy = tp.y - bot.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < bestD2) { bestD2 = d2; chase = tp; }
+          }
+        }
+        if (chase && bot.trail.length < 28) {
+          bot.targetAngle = Math.atan2(chase.y - bot.y, chase.x - bot.x);
+          return;
+        }
+      }
+
+      if (!bot.outside) {
+        bot.aiState = 'roam';
+        if (bot.aiTimer <= 0) {
+          bot.aiTimer = 0.6 + Math.random() * 0.7;
+          const centerAngle = Math.atan2(-bot.y, -bot.x);
+          const jitter = (Math.random() - 0.5) * (distCenter > ARENA_R - 140 ? 1.4 : Math.PI * 1.9);
+          bot.targetAngle = centerAngle + jitter;
+          bot.aiTurnDir = Math.random() < 0.5 ? 1 : -1;
+        }
+        return;
+      }
+
+      // Outside own territory: transition roam -> out -> side -> return
+      if (bot.aiState === 'roam') {
+        bot.aiState = 'out';
+        bot.aiTimer = 0.45 + Math.random() * 0.65;
+      } else if (distCenter > ARENA_R - 75 && bot.aiState !== 'return') {
+        bot.aiState = 'return';
+      } else if (bot.aiState === 'out') {
+        bot.targetAngle = bot.angle + bot.aiTurnDir * 0.35;
+        if (bot.aiTimer <= 0) {
+          bot.aiState = 'side';
+          bot.aiTimer = 0.5 + Math.random() * 0.65;
+        }
+      } else if (bot.aiState === 'side') {
+        bot.targetAngle = bot.angle + bot.aiTurnDir * 1.45;
+        if (bot.aiTimer <= 0) {
+          bot.aiState = 'return';
+        }
+      }
+
+      if (bot.aiState === 'return') {
+        let tx = bot.lastSafeX, ty = bot.lastSafeY;
+        if (owner[worldToIdx(tx, ty)] !== bot.id) {
+          [tx, ty] = findOwnCellFallback(bot);
+          bot.lastSafeX = tx;
+          bot.lastSafeY = ty;
+        }
+        bot.targetAngle = Math.atan2(ty - bot.y, tx - bot.x);
+      }
+    }
+
+    // ---------------- Simulation Step ----------------
+    function step(dt) {
+      for (const e of entities) {
+        if (!e.alive) {
+          if (!e.isPlayer) {
+            e.respawnTimer -= dt;
+            if (e.respawnTimer <= 0) respawnBot(e);
+          }
+          continue;
+        }
+
+        if (e.isPlayer) {
+          if (turnLeft || turnRight) {
+            const turnDir = (turnRight ? 1 : 0) - (turnLeft ? 1 : 0);
+            e.angle += turnDir * TURN_RATE * dt;
+          } else if (joyAngle !== null) {
+            const diff = angleDiff(joyAngle, e.angle);
+            const maxStep = TURN_RATE * dt;
+            e.angle += Math.max(-maxStep, Math.min(maxStep, diff));
+          }
+        } else {
+          updateBotAI(e, dt);
+          const diff = angleDiff(e.targetAngle, e.angle);
+          const maxStep = TURN_RATE * dt;
+          e.angle += Math.max(-maxStep, Math.min(maxStep, diff));
+        }
+
+        e.x += Math.cos(e.angle) * PLAYER_SPEED * dt;
+        e.y += Math.sin(e.angle) * PLAYER_SPEED * dt;
+
+        // Slide smoothly along the circular arena wall
+        const maxR = ARENA_R - HEAD_R;
+        const d = Math.hypot(e.x, e.y);
+        if (d > maxR) {
+          const s = maxR / d;
+          e.x *= s;
+          e.y *= s;
+        }
+
+        // Territory enter / exit / trail tracking
+        const cellOwner = owner[worldToIdx(e.x, e.y)];
+        if (cellOwner === e.id) {
+          if (e.outside) {
+            e.trail.push({ x: e.x, y: e.y });
+            captureTerritory(e);
+            e.trail.length = 0;
+            e.outside = false;
+          }
+          e.lastSafeX = e.x;
+          e.lastSafeY = e.y;
+        } else {
+          if (!e.outside) {
+            e.outside = true;
+            e.trail.length = 0;
+            e.trail.push({ x: e.lastSafeX, y: e.lastSafeY });
+            e.trail.push({ x: e.x, y: e.y });
+          } else {
+            const last = e.trail[e.trail.length - 1];
+            const dx = e.x - last.x, dy = e.y - last.y;
+            if (dx * dx + dy * dy >= TRAIL_STEP_SQ) {
+              e.trail.push({ x: e.x, y: e.y });
+            }
+          }
+        }
+      }
+
+      // Trail & head collisions
+      for (const a of entities) {
+        if (!a.alive) continue;
+        for (const b of entities) {
+          if (!b.alive) continue;
+          if (!b.outside || b.trail.length < 2) continue;
+
+          if (a.id === b.id) {
+            // Self-trail check: ignore recent tail behind head so sharp U-turns feel fair
+            let distBack = 0;
+            for (let i = b.trail.length - 1; i >= 1; i--) {
+              const p1 = b.trail[i - 1], p2 = b.trail[i];
+              distBack += Math.hypot(p2.x - p1.x, p2.y - p1.y);
+              if (distBack < SELF_IGNORE_LEN) continue;
+              if (distToSegSq(a.x, a.y, p1.x, p1.y, p2.x, p2.y) <= HIT_DIST_SQ) {
+                killEntity(b, null);
+                break;
+              }
+            }
+          } else {
+            for (let i = 0; i < b.trail.length - 1; i++) {
+              const p1 = b.trail[i], p2 = b.trail[i + 1];
+              if (distToSegSq(a.x, a.y, p1.x, p1.y, p2.x, p2.y) <= HIT_DIST_SQ) {
+                killEntity(b, a);
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // Head-on collisions
+      for (let i = 0; i < entities.length; i++) {
+        const a = entities[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < entities.length; j++) {
+          const b = entities[j];
+          if (!b.alive) continue;
+          const dx = a.x - b.x, dy = a.y - b.y;
+          if (dx * dx + dy * dy < (HEAD_R * 1.6) * (HEAD_R * 1.6)) {
+            if (!a.outside && b.outside) killEntity(b, a);
+            else if (!b.outside && a.outside) killEntity(a, b);
+            else if (a.outside && b.outside) {
+              killEntity(a, b);
+              killEntity(b, a);
+            }
+          }
+        }
+      }
+
+      flushTerritory();
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.93;
+        p.vy *= 0.93;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Camera follow + subtle zoom out as player grows
+      let focusX = 0, focusY = 0;
+      let myPct = 0;
+      if (player && player.alive) {
+        focusX = player.x;
+        focusY = player.y;
+        myPct = scores[player.id] / totalArenaCells;
+      } else {
+        const leader = getSortedEntities()[0];
+        if (leader) { focusX = leader.x; focusY = leader.y; }
+      }
+      camX += (focusX - camX) * Math.min(1, dt * 8);
+      camY += (focusY - camY) * Math.min(1, dt * 8);
+
+      const baseZoom = Math.max(0.62, Math.min(1.22, Math.min(window.innerWidth, window.innerHeight) / 680));
+      const targetZoom = baseZoom * (1 - Math.min(0.22, myPct * 0.45));
+      camZoom += (targetZoom - camZoom) * Math.min(1, dt * 3);
+    }
+
+    // ---------------- HUD ----------------
+    let hudTimer = 0;
+    function getSortedEntities() {
+      return entities.slice().sort((a, b) => scores[b.id] - scores[a.id]);
+    }
+
+    function updateHUD(dt) {
+      hudTimer -= dt;
+      if (hudTimer > 0) return;
+      hudTimer = 0.1;
+
+      if (player && player.alive) {
+        const pct = (scores[player.id] / totalArenaCells) * 100;
+        pctText.textContent = pct.toFixed(1) + '%';
+        killsText.textContent = player.kills;
+      }
+
+      const sorted = getSortedEntities().slice(0, 5);
+      const topScore = Math.max(1, sorted[0] ? scores[sorted[0].id] : 1);
+      lbEl.innerHTML = sorted.map(e => {
+        const pct = ((scores[e.id] / totalArenaCells) * 100).toFixed(1);
+        const w = Math.round((scores[e.id] / topScore) * 100);
+        return `
+          <div class="lb-row ${e.isPlayer ? 'me' : ''}">
+            <div class="lb-bar" style="width:${w}%; background:${e.palette.main}"></div>
+            <span>${e.palette.name}</span>
+            <span>${pct}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------- Rendering ----------------
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 100));
+    resize();
+
+    function drawCrown(x, y) {
+      ctx.save();
+      ctx.translate(x, y - 24);
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, 4);
+      ctx.lineTo(-10, -6);
+      ctx.lineTo(-3, -1);
+      ctx.lineTo(0, -8);
+      ctx.lineTo(3, -1);
+      ctx.lineTo(10, -6);
+      ctx.lineTo(8, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawHead(e) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, HEAD_R * 0.95, HEAD_R * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(e.angle);
+
+      // 3D cube base (extruded downward in local rotated space)
+      const s = HEAD_R * 1.9;
+      const r = 6;
+      const drawRoundRect = (x, y, w, h, rad) => {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, rad);
+      };
+
+      ctx.fillStyle = e.palette.dark;
+      drawRoundRect(-s / 2 - 2, -s / 2 + 2, s, s, r);
+      ctx.fill();
+
+      ctx.fillStyle = e.palette.main;
+      drawRoundRect(-s / 2, -s / 2 - 2, s, s, r);
+      ctx.fill();
+
+      // Subtle glossy highlight on top face
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      drawRoundRect(-s / 2 + 3, -s / 2 + 1, s * 0.45, s - 6, 4);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawJoystick() {
+      if (joyPointerId === null || mode !== 'playing') return;
+
+      const dx = joyX - joyOriginX;
+      const dy = joyY - joyOriginY;
+      const dist = Math.hypot(dx, dy);
+      const clamped = Math.min(dist, JOY_RADIUS);
+      const kx = joyOriginX + (dist > 0 ? (dx / dist) * clamped : 0);
+      const ky = joyOriginY + (dist > 0 ? (dy / dist) * clamped : 0);
+
+      ctx.save();
+      // Outer base ring
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.strokeStyle = 'rgba(31, 41, 55, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(joyOriginX, joyOriginY, JOY_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Thumb knob
+      ctx.fillStyle = 'rgba(47, 128, 237, 0.62)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(kx, ky, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function render() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // Outer backdrop
+      ctx.fillStyle = '#dce3ee';
+      ctx.fillRect(0, 0, vw, vh);
+
+      ctx.save();
+      ctx.translate(vw / 2, vh / 2);
+      ctx.scale(camZoom, camZoom);
+      ctx.translate(-camX, -camY);
+
+      // Circular arena drop shadow
+      ctx.fillStyle = 'rgba(30, 50, 80, 0.14)';
+      ctx.beginPath();
+      ctx.arc(0, 14, ARENA_R + 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clip interior of arena
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, ARENA_R, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Arena floor + subtle grid
+      ctx.fillStyle = '#f4f6fa';
+      ctx.fillRect(-HALF, -HALF, WORLD_SIZE, WORLD_SIZE);
+
+      ctx.strokeStyle = '#e5eaf2';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let g = -HALF; g <= HALF; g += 40) {
+        ctx.moveTo(g, -HALF); ctx.lineTo(g, HALF);
+        ctx.moveTo(-HALF, g); ctx.lineTo(HALF, g);
+      }
+      ctx.stroke();
+
+      // 2.5D extruded territory (shadow layer + vibrant top layer)
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(shadowCanvas, -HALF, -HALF + 8, WORLD_SIZE, WORLD_SIZE);
+      ctx.drawImage(terrCanvas, -HALF, -HALF, WORLD_SIZE, WORLD_SIZE);
+
+      // Active trails
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const e of entities) {
+        if (!e.alive || !e.outside || e.trail.length < 2) continue;
+
+        ctx.beginPath();
+        ctx.moveTo(e.trail[0].x, e.trail[0].y + 4);
+        for (let i = 1; i < e.trail.length; i++) {
+          ctx.lineTo(e.trail[i].x, e.trail[i].y + 4);
+        }
+        ctx.lineTo(e.x, e.y + 4);
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+        ctx.lineWidth = TRAIL_WIDTH;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(e.trail[0].x, e.trail[0].y);
+        for (let i = 1; i < e.trail.length; i++) {
+          ctx.lineTo(e.trail[i].x, e.trail[i].y);
+        }
+        ctx.lineTo(e.x, e.y);
+        ctx.strokeStyle = e.palette.trail;
+        ctx.lineWidth = TRAIL_WIDTH;
+        ctx.stroke();
+      }
+
+      // Particles
+      for (const p of particles) {
+        const a = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore(); // end arena clip
+
+      // Crisp arena wall border
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(0, 0, ARENA_R + 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(30, 50, 80, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, ARENA_R + 6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Draw cube heads sorted by y for clean overlap
+      const aliveEntities = entities.filter(e => e.alive).sort((a, b) => a.y - b.y);
+      const leader = getSortedEntities()[0];
+      for (const e of aliveEntities) {
+        drawHead(e);
+        if (leader && leader.id === e.id && scores[e.id] > 0) {
+          drawCrown(e.x, e.y);
+        }
+      }
+
+      ctx.restore();
+
+      // Touch joystick rendered in screen space on top
+      drawJoystick();
+    }
+
+    // ---------------- Main Loop ----------------
+    resetWorld(false); // Live animated bots behind the start screen
+    let lastTime = performance.now();
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      step(dt);
+      render();
+      updateHUD(dt);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
